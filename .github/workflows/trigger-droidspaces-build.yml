@@ -1,0 +1,21 @@
+name: Trigger Droidspaces Build
+
+on:
+  push:
+    branches:
+      - droidspaces-build
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch main Droidspaces workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-v50-droidspaces.yml --ref droidspaces-build
