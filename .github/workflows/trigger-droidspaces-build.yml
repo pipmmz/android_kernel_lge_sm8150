@@ -8,31 +8,13 @@ on:
 
 permissions:
   actions: write
-  contents: write
+  contents: read
 
 jobs:
   build-monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
-      - name: Checkout build branch
-        uses: actions/checkout@v4
-        with:
-          ref: droidspaces-build
-          fetch-depth: 1
-
-      - name: Adapt Droidspaces workflow for LG tree
-        run: |
-          set -euo pipefail
-          python3 .github/adapt_droidspaces_workflow.py
-          if ! git diff --quiet -- .github/workflows/build-v50-droidspaces.yml; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add -f -- .github/workflows/build-v50-droidspaces.yml
-            git commit -m 'ci: adapt Droidspaces patches for LG V50 [skip ci]'
-            git push origin HEAD:droidspaces-build
-          fi
-
       - name: Dispatch Droidspaces kernel build
         env:
           GH_TOKEN: ${{ github.token }}
