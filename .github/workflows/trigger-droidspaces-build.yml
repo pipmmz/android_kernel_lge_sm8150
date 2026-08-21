@@ -1,0 +1,117 @@
+name: Trigger and Monitor Droidspaces Build
+
+on:
+  pull_request:
+    branches:
+      - R
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  build-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - name: Checkout build branch
+        uses: actions/checkout@v4
+        with:
+          ref: droidspaces-build
+          fetch-depth: 1
+
+      - name: Adapt Droidspaces patch handling for LG tree
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('.github/workflows/build-v50-droidspaces.yml')
+          s = p.read_text()
+          marker = 'xt_qtaguid.c is absent in this LG tree; patch 01 is not applicable.'
+          if marker not in s:
+              old = '''          for patch_file in "${patches[@]}"; do
+            echo
+            echo "Patch: $(basename "$patch_file")"
+
+            if patch -p1 --dry-run --silent < "$patch_file"; then
+'''
+              new = '''          for patch_file in "${patches[@]}"; do
+            echo
+            patch_name="$(basename "$patch_file")"
+            echo "Patch: $patch_name"
+
+            # The LG V50 4.14.190 tree carries the stale QTAGUID config symbol
+            # but no net/netfilter/xt_qtaguid.c implementation. Patch 01 fixes
+            # that implementation, so it is not applicable when the file is absent.
+            if [ "$patch_name" = "01.fix_kernel_panic_in_xt_qtaguid.patch" ] && \\
+               [ ! -e net/netfilter/xt_qtaguid.c ]; then
+              echo "::notice::xt_qtaguid.c is absent in this LG tree; patch 01 is not applicable."
+              continue
+            fi
+
+            if patch -p1 --dry-run --silent < "$patch_file"; then
+'''
+              if old not in s:
+                  raise SystemExit('Expected patch loop was not found')
+              p.write_text(s.replace(old, new, 1))
+          PY
+
+          if ! git diff --quiet -- .github/workflows/build-v50-droidspaces.yml; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add -- .github/workflows/build-v50-droidspaces.yml
+            git commit -m 'ci: adapt Droidspaces patches for LG V50 [skip ci]'
+            git push origin HEAD:droidspaces-build
+          fi
+
+      - name: Dispatch Droidspaces kernel build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-v50-droidspaces.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref droidspaces-build
+
+      - name: Find dispatched run
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            RUN_ID="$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow build-v50-droidspaces.yml \
+              --branch droidspaces-build \
+              --event workflow_dispatch \
+              --limit 1 \
+              --json databaseId,createdAt \
+              --jq '.[0].databaseId // empty')"
+            if [ -n "$RUN_ID" ]; then
+              echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+              echo "Droidspaces build run: $RUN_ID"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Could not find dispatched Droidspaces workflow run" >&2
+          exit 1
+
+      - name: Monitor Droidspaces kernel build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.target.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          if gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status; then
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY"
+          else
+            echo "===== Droidspaces build failed ====="
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+            echo "===== Failed logs ====="
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed || true
+            exit 1
+          fi
