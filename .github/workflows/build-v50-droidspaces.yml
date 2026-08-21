@@ -80,74 +80,74 @@ jobs:
       # ------------------------------------------------------------
 
       - name: Fetch Clang and GCC toolchains
-    shell: bash
-    run: |
-      set -euo pipefail
-  
-      TC="$RUNNER_TEMP/toolchains"
-  
-      mkdir -p "$TC"
-  
-      echo "===== Download clang $CLANG_REV ====="
-  
-      git clone \
-        --depth=1 \
-        --filter=blob:none \
-        --sparse \
-        --branch "$AOSP_TAG" \
-        https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
-        "$TC/clang"
-  
-      git -C "$TC/clang" sparse-checkout set "$CLANG_REV"
-  
-      echo
-      echo "===== Download AArch64 GCC 4.9 ====="
-  
-      git clone \
-        --depth=1 \
-        --branch "$GCC_BRANCH" \
-        https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git \
-        "$TC/gcc64"
-  
-      echo
-      echo "===== Download ARM32 GCC 4.9 ====="
-  
-      git clone \
-        --depth=1 \
-        --branch "$GCC_BRANCH" \
-        https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git \
-        "$TC/gcc32"
-  
-      CLANG_BIN="$TC/clang/$CLANG_REV/bin"
-      GCC64_BIN="$TC/gcc64/bin"
-      GCC32_BIN="$TC/gcc32/bin"
-  
-      echo
-      echo "===== Verify files ====="
-  
-      ls -lah "$CLANG_BIN/clang"
-      ls -lah "$GCC64_BIN/aarch64-linux-android-gcc"
-      ls -lah "$GCC64_BIN/aarch64-linux-android-as"
-      ls -lah "$GCC32_BIN/arm-linux-androideabi-gcc"
-      ls -lah "$GCC32_BIN/arm-linux-androideabi-as"
-  
-      test -x "$CLANG_BIN/clang"
-      test -x "$GCC64_BIN/aarch64-linux-android-gcc"
-      test -x "$GCC64_BIN/aarch64-linux-android-as"
-      test -x "$GCC32_BIN/arm-linux-androideabi-gcc"
-      test -x "$GCC32_BIN/arm-linux-androideabi-as"
-  
-      echo
-      echo "===== Clang ====="
-      "$CLANG_BIN/clang" --version
-  
-      echo
-      echo "===== AArch64 GCC ====="
-      "$GCC64_BIN/aarch64-linux-android-gcc" --version
-  
-      echo
-      echo "===== ARM32 GCC ====="
-      "$GCC32_BIN/arm-linux-androideabi-gcc" --version
+        shell: bash
+        run: |
+          set -euo pipefail
+      
+          TC="$RUNNER_TEMP/toolchains"
+      
+          mkdir -p "$TC"
+      
+          echo "===== Download clang $CLANG_REV ====="
+      
+          git clone \
+            --depth=1 \
+            --filter=blob:none \
+            --sparse \
+            --branch "$AOSP_TAG" \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
+            "$TC/clang"
+      
+          git -C "$TC/clang" sparse-checkout set "$CLANG_REV"
+      
+          echo
+          echo "===== Download AArch64 GCC 4.9 ====="
+      
+          git clone \
+            --depth=1 \
+            --branch "$GCC_BRANCH" \
+            https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git \
+            "$TC/gcc64"
+      
+          echo
+          echo "===== Download ARM32 GCC 4.9 ====="
+      
+          git clone \
+            --depth=1 \
+            --branch "$GCC_BRANCH" \
+            https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git \
+            "$TC/gcc32"
+      
+          CLANG_BIN="$TC/clang/$CLANG_REV/bin"
+          GCC64_BIN="$TC/gcc64/bin"
+          GCC32_BIN="$TC/gcc32/bin"
+      
+          echo
+          echo "===== Verify files ====="
+      
+          ls -lah "$CLANG_BIN/clang"
+          ls -lah "$GCC64_BIN/aarch64-linux-android-gcc"
+          ls -lah "$GCC64_BIN/aarch64-linux-android-as"
+          ls -lah "$GCC32_BIN/arm-linux-androideabi-gcc"
+          ls -lah "$GCC32_BIN/arm-linux-androideabi-as"
+      
+          test -x "$CLANG_BIN/clang"
+          test -x "$GCC64_BIN/aarch64-linux-android-gcc"
+          test -x "$GCC64_BIN/aarch64-linux-android-as"
+          test -x "$GCC32_BIN/arm-linux-androideabi-gcc"
+          test -x "$GCC32_BIN/arm-linux-androideabi-as"
+      
+          echo
+          echo "===== Clang ====="
+          "$CLANG_BIN/clang" --version
+      
+          echo
+          echo "===== AArch64 GCC ====="
+          "$GCC64_BIN/aarch64-linux-android-gcc" --version
+      
+          echo
+          echo "===== ARM32 GCC ====="
+          "$GCC32_BIN/arm-linux-androideabi-gcc" --version
 
       # ------------------------------------------------------------
       # Droidspaces patches
