@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential cpio flex git libelf-dev libncurses-dev libssl-dev patch python3 rsync xz-utils zip
+          sudo apt-get install -y bc bison build-essential cpio flex git libelf-dev libncurses-dev libtinfo5 libssl-dev patch python3 rsync xz-utils zip
 
       - name: Fetch Snapdragon LLVM 10.0.7 and GCC 4.9
         run: |
@@ -106,7 +106,6 @@ jobs:
           cp "$OUT/.config" "$OUT/before-droidspaces.config"
 
           if [ "${{ matrix.mode }}" = droidspaces ]; then
-            # Exactly the required Non-GKI settings from Droidspaces documentation.
             required=(
               SYSCTL SYSVIPC POSIX_MQUEUE
               NAMESPACES PID_NS UTS_NS IPC_NS
