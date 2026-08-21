@@ -1,21 +1,66 @@
-name: Trigger Droidspaces Build
+name: Trigger and Monitor Droidspaces Build
 
 on:
-  push:
+  pull_request:
     branches:
-      - droidspaces-build
+      - R
+  workflow_dispatch:
 
 permissions:
   actions: write
   contents: read
 
 jobs:
-  dispatch:
+  build-monitor:
     runs-on: ubuntu-latest
+    timeout-minutes: 130
     steps:
-      - name: Dispatch main Droidspaces workflow
+      - name: Dispatch Droidspaces kernel build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh workflow run build-v50-droidspaces.yml --ref droidspaces-build
+          gh workflow run build-v50-droidspaces.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref droidspaces-build
+
+      - name: Find dispatched run
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            RUN_ID="$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow build-v50-droidspaces.yml \
+              --branch droidspaces-build \
+              --event workflow_dispatch \
+              --limit 1 \
+              --json databaseId,createdAt \
+              --jq '.[0].databaseId // empty')"
+            if [ -n "$RUN_ID" ]; then
+              echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+              echo "Droidspaces build run: $RUN_ID"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Could not find dispatched Droidspaces workflow run" >&2
+          exit 1
+
+      - name: Monitor Droidspaces kernel build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.target.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          if gh run watch "$RUN_ID" --repo "$GITHUB_REPOSITORY" --exit-status; then
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY"
+          else
+            echo "===== Droidspaces build failed ====="
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+            echo "===== Failed logs ====="
+            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed || true
+            exit 1
+          fi
