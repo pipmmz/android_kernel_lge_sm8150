@@ -28,7 +28,7 @@ jobs:
           if ! git diff --quiet -- .github/workflows/build-v50-droidspaces.yml; then
             git config user.name github-actions
             git config user.email github-actions@github.com
-            git add -- .github/workflows/build-v50-droidspaces.yml
+            git add -f -- .github/workflows/build-v50-droidspaces.yml
             git commit -m 'ci: adapt Droidspaces patches for LG V50 [skip ci]'
             git push origin HEAD:droidspaces-build
           fi
